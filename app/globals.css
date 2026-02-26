@@ -241,6 +241,48 @@ body {
   height: auto;
 }
 
+.reason-card {
+  margin: 10px 0 14px;
+  width: min(720px, 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.015));
+  padding: 12px 14px;
+}
+
+.reason-card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reason-card-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 234, 144, 0.52);
+  color: #c3f5bf;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.reason-card-title {
+  margin: 0;
+  color: #f1f1f1;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.reason-card-body {
+  margin: 8px 0 0;
+  color: #c9c9c9;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
 .ticket-card {
   margin: 0;
   border-radius: 16px;

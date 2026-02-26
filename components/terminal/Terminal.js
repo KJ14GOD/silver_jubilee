@@ -3,26 +3,29 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import ticketImage from "@/images/ticket.png";
+import anniversaryReasons from "@/data/anniversary25.json";
 
 const USER = "guest";
 const HOST = "jubilee";
 const HOME_PATH = "/home/anniversary";
 const MEMORY_PATH = "/home/anniversary/memories";
+const MILESTONES_PATH = "/home/anniversary/milestones";
 const MEMORY_API_BASE = "/api/memories";
 
 // Edit this structure to match your desired terminal journey.
 const DIRECTORY_TREE = {
   "/": ["home"],
   "/home": ["anniversary"],
-  "/home/anniversary": ["memories", "tickets", "readme.md"],
+  "/home/anniversary": ["memories", "milestones", "tickets", "readme.md"],
   "/home/anniversary/memories": [],
+  "/home/anniversary/milestones": [],
   "/home/anniversary/tickets": ["secret.boarding-pass"],
 };
 
 // Edit these file payloads for your custom command output.
 const FILE_PAYLOADS = {
   "/home/anniversary/readme.md":
-    "# Silver Jubilee Terminal\nUse `help` to list commands.\nTip: `cd memories`, run `ls`, then `cat <image-name>`.",
+    "# Silver Jubilee Terminal\nUse `help` to list commands.",
   "/home/anniversary/tickets/secret.boarding-pass":
     "Access restricted.\nRun `ticket` to unlock the visual reveal.",
 };
@@ -48,13 +51,33 @@ const HELP_ITEMS = [
   { command: "ls [path]", detail: "List files and folders" },
   { command: "cd [path]", detail: "Change directory" },
   { command: "pwd", detail: "Print working directory" },
-  { command: "cat [file|number]", detail: "Display text or open image" },
+  {
+    command: "cat [file|number]",
+    detail: "Display text, open image, or a milestone number after unlock",
+  },
+  { command: "next / prev", detail: "In ~/milestones, move through 1 to 25" },
+  { command: "progress", detail: "In ~/milestones, show viewed count" },
   { command: "whoami", detail: "Identity check" },
   { command: "date", detail: "Current local date/time" },
   { command: "echo [text]", detail: "Print text" },
   { command: "ticket", detail: "Reveal surprise boarding pass" },
   { command: "clear", detail: "Clear terminal output" },
 ];
+
+const ANNIVERSARY_25 = [...anniversaryReasons]
+  .filter((entry) => Number.isInteger(entry?.id))
+  .sort((a, b) => a.id - b.id)
+  .map((entry) => ({
+    id: entry.id,
+    title: typeof entry.title === "string" ? entry.title : "",
+    body: typeof entry.body === "string" ? entry.body : "",
+    status: entry.status === "draft" ? "draft" : "ready",
+  }));
+
+const ANNIVERSARY_25_TOTAL = ANNIVERSARY_25.length;
+const ANNIVERSARY_25_MAP = new Map(
+  ANNIVERSARY_25.map((entry) => [entry.id, entry])
+);
 
 export default function Terminal() {
   const outputRef = useRef(null);
@@ -66,11 +89,16 @@ export default function Terminal() {
   const [history, setHistory] = useState([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [ticketOpen, setTicketOpen] = useState(false);
+  const [currentReasonIndex, setCurrentReasonIndex] = useState(null);
+  const [reasonsStarted, setReasonsStarted] = useState(false);
+  const [reasonsIntroShown, setReasonsIntroShown] = useState(false);
+  const [viewedReasons, setViewedReasons] = useState([]);
   const [memoryFiles, setMemoryFiles] = useState([]);
+  const viewedReasonsRef = useRef([]);
   const [lines, setLines] = useState(() => [
     line("system", "silver-jubilee terminal v2"),
     line("muted", "Type `help` to list commands."),
-    line("muted", "Try `cd tickets` and then `ticket`."),
+    line("muted", "Try `cd milestones` or `cd memories` to start."),
   ]);
 
   useEffect(() => {
@@ -127,6 +155,10 @@ export default function Terminal() {
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
   }, [ticketOpen]);
+
+  useEffect(() => {
+    viewedReasonsRef.current = viewedReasons;
+  }, [viewedReasons]);
 
   function line(tone, text) {
     idRef.current += 1;
@@ -186,6 +218,39 @@ export default function Terminal() {
         label: count === 1 ? base : `${base} (${count})`,
       };
     });
+  }
+
+  function formatReasonListLine(reason) {
+    return `${reason.id}. ${reason.title}`.trimEnd();
+  }
+
+  function areReasonsUnlocked() {
+    return viewedReasonsRef.current.length >= ANNIVERSARY_25_TOTAL;
+  }
+
+  function markReasonAsViewed(reasonId) {
+    const previous = viewedReasonsRef.current;
+    if (previous.includes(reasonId)) {
+      return false;
+    }
+
+    const next = [...previous, reasonId].sort((a, b) => a - b);
+    viewedReasonsRef.current = next;
+    setViewedReasons(next);
+    return next.length === ANNIVERSARY_25_TOTAL;
+  }
+
+  function openReason(reasonId) {
+    const reason = ANNIVERSARY_25_MAP.get(reasonId);
+    if (!reason) {
+      return false;
+    }
+
+    appendBlock("reason-card", { reason });
+    setCurrentReasonIndex(reason.id);
+    markReasonAsViewed(reason.id);
+
+    return true;
   }
 
   function closeTicketReveal() {
@@ -267,12 +332,43 @@ export default function Terminal() {
       return;
     }
 
+    if (command === "25") {
+      appendLine("error", "Use `cd milestones` and then `next`.");
+      return;
+    }
+
+    if (command === "reasons" || command === "milestones") {
+      appendLine("muted", "Use `cd milestones` and then `next`.");
+      return;
+    }
+
     if (command === "ls") {
       const target = resolvePath(args[0] || ".", cwd);
       if (!isDirectory(target)) {
         appendLine("error", `ls: cannot access '${args[0] || "."}': No such directory`);
         return;
       }
+
+      if (target === MILESTONES_PATH) {
+        if (!areReasonsUnlocked()) {
+          const viewedCount = viewedReasonsRef.current.length;
+          if (!reasonsStarted) {
+            appendLine("muted", "The list unlocks after the 1 to 25 reveal.");
+            appendLine("muted", "Run `next` to begin.");
+            return;
+          }
+          appendLine(
+            "muted",
+            `Sequence in progress: ${viewedCount}/${ANNIVERSARY_25_TOTAL}. Use \`next\` or \`prev\`.`
+          );
+          return;
+        }
+
+        const numbered = ANNIVERSARY_25.map((reason) => formatReasonListLine(reason));
+        appendLine("text", numbered.join("\n"));
+        return;
+      }
+
       const values = getDirectoryEntries(target)
         .map((entry) => {
           const fullPath = joinPath(target, entry);
@@ -297,6 +393,81 @@ export default function Terminal() {
       return;
     }
 
+    if (command === "next") {
+      if (cwd !== MILESTONES_PATH) {
+        appendLine("error", "next: available inside ~/milestones");
+        return;
+      }
+
+      if (!ANNIVERSARY_25_TOTAL) {
+        appendLine("error", "next: milestones data not loaded");
+        return;
+      }
+
+      if (!reasonsStarted) {
+        setReasonsStarted(true);
+        appendLine("system", "25 numbers. 25 milestones from your journey together.");
+        appendLine("muted", "Are you ready to see it?");
+        openReason(1);
+        return;
+      }
+
+      if (currentReasonIndex == null) {
+        openReason(1);
+        return;
+      }
+
+      if (currentReasonIndex >= ANNIVERSARY_25_TOTAL) {
+        appendLine("muted", `next: already at ${ANNIVERSARY_25_TOTAL}`);
+        if (areReasonsUnlocked()) {
+          appendLine(
+            "system",
+            "Milestones unlocked. Run `ls` to view all and `cat <n>` to open one."
+          );
+        }
+        return;
+      }
+
+      openReason(currentReasonIndex + 1);
+      return;
+    }
+
+    if (command === "prev") {
+      if (cwd !== MILESTONES_PATH) {
+        appendLine("error", "prev: available inside ~/milestones");
+        return;
+      }
+
+      if (!ANNIVERSARY_25_TOTAL) {
+        appendLine("error", "prev: milestones data not loaded");
+        return;
+      }
+
+      if (currentReasonIndex == null) {
+        appendLine("error", "prev: no active milestone. Run `next` first.");
+        return;
+      }
+
+      if (currentReasonIndex <= 1) {
+        appendLine("muted", "prev: already at 1");
+        return;
+      }
+
+      openReason(currentReasonIndex - 1);
+      return;
+    }
+
+    if (command === "progress") {
+      if (cwd !== MILESTONES_PATH) {
+        appendLine("error", "progress: available inside ~/milestones");
+        return;
+      }
+
+      const viewedCount = viewedReasonsRef.current.length;
+      appendLine("text", `${viewedCount}/${ANNIVERSARY_25_TOTAL} milestones viewed`);
+      return;
+    }
+
     if (command === "cd") {
       const target = resolvePath(args[0] || "~", cwd);
       if (!isDirectory(target)) {
@@ -304,6 +475,12 @@ export default function Terminal() {
         return;
       }
       setCwd(target);
+
+      if (target === MILESTONES_PATH && !reasonsIntroShown) {
+        setReasonsIntroShown(true);
+        appendLine("system", "25 numbers. 25 milestones from your journey together.");
+        appendLine("muted", "Are you ready to see it? Run `next`.");
+      }
       return;
     }
 
@@ -332,6 +509,27 @@ export default function Terminal() {
       const target = rawTarget || args[0];
       if (!target) {
         appendLine("error", "cat: missing file path");
+        return;
+      }
+
+      if (cwd === MILESTONES_PATH) {
+        if (!areReasonsUnlocked()) {
+          appendLine("error", "cat: finish 1 to 25 with `next`/`prev` first.");
+          return;
+        }
+
+        if (!/^\d+$/.test(target)) {
+          appendLine("error", "cat: in milestones, use a number from 1 to 25");
+          return;
+        }
+
+        const reasonId = Number.parseInt(target, 10);
+        if (!ANNIVERSARY_25_MAP.has(reasonId)) {
+          appendLine("error", `cat: milestone index out of range: ${target}`);
+          return;
+        }
+
+        openReason(reasonId);
         return;
       }
 
@@ -445,6 +643,10 @@ export default function Terminal() {
               return <MemoryImageBlock key={entry.id} filename={entry.data.filename} />;
             }
 
+            if (entry.type === "reason-card") {
+              return <ReasonCardBlock key={entry.id} reason={entry.data.reason} />;
+            }
+
             return null;
           })}
 
@@ -497,6 +699,25 @@ function MemoryImageBlock({ filename }) {
         unoptimized
       />
     </figure>
+  );
+}
+
+function ReasonCardBlock({ reason }) {
+  if (!reason) {
+    return null;
+  }
+
+  const title = (reason.title || "").trim();
+  const body = (reason.body || "").trim();
+
+  return (
+    <article className="reason-card">
+      <header className="reason-card-header">
+        <span className="reason-card-index">{reason.id}</span>
+        <p className="reason-card-title">{title}</p>
+      </header>
+      {body && body !== title ? <p className="reason-card-body">{body}</p> : null}
+    </article>
   );
 }
 
