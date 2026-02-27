@@ -56,7 +56,7 @@
   {
     "id": 10,
     "title": "Countries all 4 of us have been together too",
-    "body": "France, Netherlands, Belgium, Czech Republic, Italy, Switzerland, Austria, Spain, Germany, India, Thailand, United States",
+    "body": "Countries all 4 of us have been together too",
     "status": "ready"
   },
   {
@@ -85,14 +85,14 @@
   },
   {
     "id": 15,
-    "title": "",
-    "body": "",
-    "status": "draft"
+    "title": "15 years of marriage",
+    "body": "15 years of marriage",
+    "status": "ready"
   },
   {
     "id": 16,
-    "title": "Dgdfgd",
-    "body": "Dgdfgd",
+    "title": "Years of education",
+    "body": "Years of education",
     "status": "ready"
   },
   {
@@ -115,15 +115,15 @@
   },
   {
     "id": 20,
-    "title": "Dgdfgdfg",
-    "body": "Dgdfgdfg",
+    "title": "2 decades",
+    "body": "2 decades",
     "status": "ready"
   },
   {
     "id": 21,
-    "title": "",
-    "body": "",
-    "status": "draft"
+    "title": "Year of the green card",
+    "body": "Year of the green card",
+    "status": "ready"
   },
   {
     "id": 22,

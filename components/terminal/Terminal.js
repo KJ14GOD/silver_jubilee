@@ -10,15 +10,18 @@ const HOST = "jubilee";
 const HOME_PATH = "/home/anniversary";
 const MEMORY_PATH = "/home/anniversary/memories";
 const MILESTONES_PATH = "/home/anniversary/milestones";
+const NOTES_PATH = "/home/anniversary/notes";
+const NOTE_FILE = `${NOTES_PATH}/letter.txt`;
 const MEMORY_API_BASE = "/api/memories";
 
 // Edit this structure to match your desired terminal journey.
 const DIRECTORY_TREE = {
   "/": ["home"],
   "/home": ["anniversary"],
-  "/home/anniversary": ["memories", "milestones", "tickets", "readme.md"],
+  "/home/anniversary": ["memories", "milestones", "notes", "tickets", "readme.md"],
   "/home/anniversary/memories": [],
   "/home/anniversary/milestones": [],
+  "/home/anniversary/notes": ["letter.txt"],
   "/home/anniversary/tickets": ["secret.boarding-pass"],
 };
 
@@ -28,6 +31,7 @@ const FILE_PAYLOADS = {
     "# Silver Jubilee Terminal\nUse `help` to list commands.",
   "/home/anniversary/tickets/secret.boarding-pass":
     "Access restricted.\nRun `ticket` to unlock the visual reveal.",
+  [NOTE_FILE]: "family-letter",
 };
 
 // Edit this with your real details.
@@ -55,6 +59,7 @@ const HELP_ITEMS = [
     command: "cat [file|number]",
     detail: "Display text, open image, or a milestone number after unlock",
   },
+  { command: "cd notes", detail: "Open a family letter from Varun and Kartik" },
   { command: "next / prev", detail: "In ~/milestones, move through 1 to 25" },
   { command: "progress", detail: "In ~/milestones, show viewed count" },
   { command: "whoami", detail: "Identity check" },
@@ -98,7 +103,7 @@ export default function Terminal() {
   const [lines, setLines] = useState(() => [
     line("system", "silver-jubilee terminal v2"),
     line("muted", "Type `help` to list commands."),
-    line("muted", "Try `cd milestones` or `cd memories` to start."),
+    line("muted", "Try `cd milestones`, `cd memories`, or `cd notes` to start."),
   ]);
 
   useEffect(() => {
@@ -481,6 +486,9 @@ export default function Terminal() {
         appendLine("system", "25 numbers. 25 milestones from your journey together.");
         appendLine("muted", "Are you ready to see it? Run `next`.");
       }
+      if (target === NOTES_PATH) {
+        appendLine("muted", "Run `cat letter.txt`.");
+      }
       return;
     }
 
@@ -567,6 +575,10 @@ export default function Terminal() {
         appendLine("error", `cat: ${target}: Is a directory`);
         return;
       }
+      if (resolved === NOTE_FILE) {
+        appendBlock("family-note");
+        return;
+      }
       if (isMemoryImagePath(resolved)) {
         const filename = resolved.slice(MEMORY_PATH.length + 1);
         appendBlock("memory-image", { filename });
@@ -647,6 +659,10 @@ export default function Terminal() {
               return <ReasonCardBlock key={entry.id} reason={entry.data.reason} />;
             }
 
+            if (entry.type === "family-note") {
+              return <FamilyNoteBlock key={entry.id} />;
+            }
+
             return null;
           })}
 
@@ -717,6 +733,42 @@ function ReasonCardBlock({ reason }) {
         <p className="reason-card-title">{title}</p>
       </header>
       {body && body !== title ? <p className="reason-card-body">{body}</p> : null}
+    </article>
+  );
+}
+
+function FamilyNoteBlock() {
+  return (
+    <article className="family-note-card">
+      <p className="family-note-kicker">To Mom and Dad &lt;3</p>
+      <h3 className="family-note-title">A Letter From Your Sons</h3>
+
+      <section className="family-note-section">
+        <p>
+          Hi Mom and Dad,
+          <br />
+          Happy wedding anniversary. Very happy that somehow both of y&apos;all met many
+          years ago. As your son I have been very fortunate to receive your love,
+          guidance and support along the way. The one thing that stands out a lot to
+          me is how much you both respect and value each other&apos;s opinion no matter how
+          annoyed you guys get with each other. I have observed that a lot and it&apos;s
+          very sweet. To many more years!
+        </p>
+        <p className="family-note-signoff">Best,<br />Varun</p>
+      </section>
+
+      <section className="family-note-section">
+        <p>
+          Hello Mom and Dad,
+          <br />
+          Happy 25th wedding anniversary. I am very happy and proud to be your son. I
+          am very grateful to call myself your son and the love you guys have shown me
+          for 19 years and counting too. I have cherished all the memories, trips,
+          talks, etc and even if I have a sulky mood when taking photos I really
+          appreciate them.
+        </p>
+        <p className="family-note-signoff">Best,<br />Kartik</p>
+      </section>
     </article>
   );
 }

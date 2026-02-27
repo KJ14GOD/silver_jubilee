@@ -283,6 +283,57 @@ body {
   line-height: 1.5;
 }
 
+.family-note-card {
+  margin: 10px 0 14px;
+  width: min(920px, 100%);
+  border: 1px solid rgba(255, 196, 196, 0.42);
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 176, 176, 0.08),
+    rgba(255, 235, 206, 0.05)
+  );
+  padding: 14px 16px;
+}
+
+.family-note-kicker {
+  margin: 0 0 6px;
+  color: #ffc7c7;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.family-note-title {
+  margin: 0 0 12px;
+  color: #ffe9cf;
+  font-size: 1rem;
+}
+
+.family-note-section {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+  padding: 12px;
+  margin-bottom: 10px;
+}
+
+.family-note-section:last-child {
+  margin-bottom: 0;
+}
+
+.family-note-section p {
+  margin: 0;
+  color: #f2e9e9;
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.family-note-signoff {
+  margin-top: 10px !important;
+  color: #ffd9d9 !important;
+}
+
 .ticket-card {
   margin: 0;
   border-radius: 16px;
